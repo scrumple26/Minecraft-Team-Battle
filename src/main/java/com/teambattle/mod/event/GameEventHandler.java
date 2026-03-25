@@ -4,6 +4,7 @@ import com.teambattle.mod.economy.EconomyManager;
 import com.teambattle.mod.game.GameManager;
 import com.teambattle.mod.game.GameMode;
 import com.teambattle.mod.game.GamePhase;
+import com.teambattle.mod.game.KingManager;
 import com.teambattle.mod.game.SetupType;
 import com.teambattle.mod.team.BattleTeam;
 import com.teambattle.mod.team.TeamManager;
@@ -45,6 +46,7 @@ public class GameEventHandler {
             }
         }
 
+        KingManager.get().onKingDied(event.getSource().getServer(), victim);
         GameManager.get().onPlayerDied(event.getSource().getServer(), victim);
     }
 

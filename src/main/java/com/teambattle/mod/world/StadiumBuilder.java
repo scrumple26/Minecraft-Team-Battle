@@ -16,6 +16,11 @@ public class StadiumBuilder {
     public static final int VERTICAL_PATHS = 3;
     public static final int HORIZONTAL_PATHS = 5;
 
+    // Lobby sits directly behind the stadium (negative Z offset)
+    public static final int LOBBY_WIDTH = 21;
+    public static final int LOBBY_DEPTH = 15;
+    public static final int LOBBY_HEIGHT = 5;
+
     private static BlockPos stadiumOrigin = null;
     private static BlockPos centralWallStart = null;
 
@@ -25,6 +30,51 @@ public class StadiumBuilder {
         buildWalls(level, origin);
         buildUpperLevel(level, origin);
         buildCentralWall(level, origin);
+        buildLobby(level, origin);
+    }
+
+    private static void buildLobby(ServerLevel level, BlockPos origin) {
+        BlockState floor = Blocks.SMOOTH_STONE.defaultBlockState();
+        BlockState wall  = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState glass = Blocks.GLASS.defaultBlockState();
+        BlockState air   = Blocks.AIR.defaultBlockState();
+
+        // Lobby is offset to the side of the stadium (positive X, negative Z)
+        // Centered on the stadium's Z axis, placed to the right
+        int lobbyStartX = FIELD_LENGTH + 4;
+        int lobbyStartZ = 0;
+
+        // Floor
+        for (int x = lobbyStartX; x < lobbyStartX + LOBBY_DEPTH; x++) {
+            for (int z = lobbyStartZ; z < lobbyStartZ + LOBBY_WIDTH; z++) {
+                level.setBlockAndUpdate(origin.offset(x, 0, z), floor);
+            }
+        }
+
+        // Walls and glass ceiling
+        for (int x = lobbyStartX; x < lobbyStartX + LOBBY_DEPTH; x++) {
+            for (int z = lobbyStartZ; z < lobbyStartZ + LOBBY_WIDTH; z++) {
+                for (int y = 1; y <= LOBBY_HEIGHT; y++) {
+                    boolean isEdge = (x == lobbyStartX || x == lobbyStartX + LOBBY_DEPTH - 1
+                            || z == lobbyStartZ || z == lobbyStartZ + LOBBY_WIDTH - 1);
+                    boolean isCeiling = (y == LOBBY_HEIGHT);
+                    if (isCeiling) {
+                        level.setBlockAndUpdate(origin.offset(x, y, z), glass);
+                    } else if (isEdge) {
+                        level.setBlockAndUpdate(origin.offset(x, y, z), wall);
+                    } else {
+                        level.setBlockAndUpdate(origin.offset(x, y, z), air);
+                    }
+                }
+            }
+        }
+
+        // Entrance gap in the wall facing the stadium
+        int entranceZ = lobbyStartZ + LOBBY_WIDTH / 2;
+        for (int y = 1; y <= 3; y++) {
+            level.setBlockAndUpdate(origin.offset(lobbyStartX, y, entranceZ), air);
+            level.setBlockAndUpdate(origin.offset(lobbyStartX, y, entranceZ + 1), air);
+        }
     }
 
     private static void buildGround(ServerLevel level, BlockPos origin) {
@@ -144,6 +194,13 @@ public class StadiumBuilder {
     public static BlockPos getBlueSpawn() {
         if (stadiumOrigin == null) return BlockPos.ZERO;
         return stadiumOrigin.offset((FIELD_LENGTH * 3) / 4, 1, FIELD_WIDTH / 2);
+    }
+
+    /** Lobby spawn — where all players wait before the game starts. */
+    public static BlockPos getLobbySpawn() {
+        if (stadiumOrigin == null) return BlockPos.ZERO;
+        int lobbyStartX = FIELD_LENGTH + 4;
+        return stadiumOrigin.offset(lobbyStartX + LOBBY_DEPTH / 2, 1, LOBBY_WIDTH / 2);
     }
 
     /** Chest position for red team (behind spawn, against back wall). */

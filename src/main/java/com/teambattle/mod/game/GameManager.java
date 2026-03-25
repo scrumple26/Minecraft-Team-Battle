@@ -2,6 +2,7 @@ package com.teambattle.mod.game;
 
 import com.teambattle.mod.economy.BetTracker;
 import com.teambattle.mod.economy.EconomyManager;
+import com.teambattle.mod.game.KingManager;
 import com.teambattle.mod.team.BattleTeam;
 import com.teambattle.mod.team.TeamManager;
 import com.teambattle.mod.voice.VoiceChatManager;
@@ -68,9 +69,19 @@ public class GameManager {
         StadiumBuilder.build(level, stadiumOrigin);
         VoiceChatManager.get().createTeamGroups();
         currentRound = 1;
-        broadcast(server, "Game starting! Setting up teams...", ChatFormatting.GOLD);
+        broadcast(server, "Game starting! Head to the lobby.", ChatFormatting.GOLD);
+        sendPlayersToLobby(server);
         assignTeamsForRound(server);
         startPurchasePhase(server);
+    }
+
+    private void sendPlayersToLobby(MinecraftServer server) {
+        BlockPos lobby = StadiumBuilder.getLobbySpawn();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            player.teleportTo(server.overworld(),
+                    lobby.getX() + 0.5, lobby.getY(), lobby.getZ() + 0.5,
+                    player.getYRot(), player.getXRot());
+        }
     }
 
     public void startPurchasePhase(MinecraftServer server) {
@@ -120,6 +131,7 @@ public class GameManager {
     }
 
     public void startBattlePhase(MinecraftServer server) {
+        KingManager.get().crownKings(server);
         phase = GamePhase.BATTLE;
         alivePlayers.clear();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

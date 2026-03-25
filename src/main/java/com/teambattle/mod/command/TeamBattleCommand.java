@@ -7,11 +7,13 @@ import com.teambattle.mod.economy.EconomyManager;
 import com.teambattle.mod.game.GameManager;
 import com.teambattle.mod.game.GameMode;
 import com.teambattle.mod.game.GamePhase;
+import com.teambattle.mod.game.KingManager;
 import com.teambattle.mod.game.SetupType;
 import com.teambattle.mod.team.BattleTeam;
 import com.teambattle.mod.team.TeamManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -131,6 +133,44 @@ public class TeamBattleCommand {
                             team.getName() + " Team Coins: " + team.getCoins()), false);
                     return 1;
                 }))
+
+            // /tb assign <player> <red|blue> — manually put a player on a team
+            .then(Commands.literal("assign")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.argument("player", EntityArgument.player())
+                .then(Commands.argument("team", StringArgumentType.word())
+                .executes(ctx -> {
+                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                    String teamName = StringArgumentType.getString(ctx, "team").toLowerCase();
+                    BattleTeam team = teamName.equals("red")
+                            ? TeamManager.get().getRedTeam()
+                            : TeamManager.get().getBlueTeam();
+                    BattleTeam other = teamName.equals("red")
+                            ? TeamManager.get().getBlueTeam()
+                            : TeamManager.get().getRedTeam();
+                    other.removePlayer(target.getUUID());
+                    team.addPlayer(target.getUUID());
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                            target.getName().getString() + " assigned to " + team.getName() + " Team."), true);
+                    return 1;
+                }))))
+
+            // /tb king <player> — manually assign a King
+            .then(Commands.literal("king")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.argument("player", EntityArgument.player())
+                .executes(ctx -> {
+                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                    BattleTeam team = TeamManager.get().getTeamOf(target.getUUID());
+                    if (team == null) {
+                        ctx.getSource().sendFailure(Component.literal(target.getName().getString() + " is not on a team."));
+                        return 0;
+                    }
+                    KingManager.get().assignKing(ctx.getSource().getServer(), team, target.getUUID());
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                            target.getName().getString() + " is now King of the " + team.getName() + " Team."), true);
+                    return 1;
+                })))
 
             // /tb status
             .then(Commands.literal("status")
