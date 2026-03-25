@@ -44,6 +44,16 @@ public class ShopCatalog {
         ITEMS.add(new ShopItem(new ItemStack(Items.GOLDEN_APPLE), 8));
         ITEMS.add(new ShopItem(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), 25));
         ITEMS.add(new ShopItem(new ItemStack(Items.COOKED_BEEF, 8), 3));
+
+        // Blocks
+        ITEMS.add(new ShopItem(new ItemStack(Items.TORCH, 16), 1));
+        ITEMS.add(new ShopItem(new ItemStack(Items.COBBLESTONE, 16), 1));
+        ITEMS.add(new ShopItem(new ItemStack(Items.OAK_PLANKS, 16), 1));
+        ITEMS.add(new ShopItem(new ItemStack(Items.SAND, 16), 1));
+
+        // Explosives
+        ITEMS.add(new ShopItem(new ItemStack(Items.TNT, 4), 6));
+        ITEMS.add(new ShopItem(new ItemStack(Items.FLINT_AND_STEEL), 3));
     }
 
     public static List<ShopItem> getAll() {
