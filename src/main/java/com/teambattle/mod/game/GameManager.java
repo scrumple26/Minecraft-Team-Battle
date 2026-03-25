@@ -2,6 +2,7 @@ package com.teambattle.mod.game;
 
 import com.teambattle.mod.economy.BetTracker;
 import com.teambattle.mod.economy.EconomyManager;
+import com.teambattle.mod.game.EliminationTracker;
 import com.teambattle.mod.game.KingManager;
 import com.teambattle.mod.team.BattleTeam;
 import com.teambattle.mod.team.TeamManager;
@@ -221,6 +222,15 @@ public class GameManager {
         for (BattleTeam team : TeamManager.get().getTeams()) {
             broadcast(server, team.getName() + " Team — Coins: " + team.getCoins() + " | Round Wins: " + team.getRoundWins(), team.getColor());
         }
+
+        // MVP announcement
+        EliminationTracker.get().getMvp().ifPresent(mvpUuid -> {
+            ServerPlayer mvp = server.getPlayerList().getPlayer(mvpUuid);
+            String mvpName = mvp != null ? mvp.getName().getString() : mvpUuid.toString();
+            int elims = EliminationTracker.get().getEliminations(mvpUuid);
+            broadcast(server, "⭐ MVP: " + mvpName + " with " + elims + " elimination" + (elims == 1 ? "" : "s") + "!", ChatFormatting.GOLD);
+        });
+        EliminationTracker.get().reset();
 
         if (currentRound >= TOTAL_ROUNDS) {
             endGame(server);

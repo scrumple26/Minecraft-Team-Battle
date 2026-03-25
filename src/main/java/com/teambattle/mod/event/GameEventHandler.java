@@ -1,6 +1,7 @@
 package com.teambattle.mod.event;
 
 import com.teambattle.mod.economy.EconomyManager;
+import com.teambattle.mod.game.EliminationTracker;
 import com.teambattle.mod.game.GameManager;
 import com.teambattle.mod.game.GameMode;
 import com.teambattle.mod.game.GamePhase;
@@ -13,10 +14,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -30,19 +34,34 @@ public class GameEventHandler {
         }
     }
 
-    /** Track kills, award coins, notify TDM/CTF/DTO logic. */
+    /** Track damage dealt per attacker for elimination calculations. */
+    @SubscribeEvent
+    public void onLivingHurt(LivingHurtEvent event) {
+        if (GameManager.get().getPhase() != GamePhase.BATTLE) return;
+        if (!(event.getEntity() instanceof ServerPlayer victim)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
+
+        BattleTeam attackerTeam = TeamManager.get().getTeamOf(attacker.getUUID());
+        BattleTeam victimTeam = TeamManager.get().getTeamOf(victim.getUUID());
+        if (attackerTeam == null || attackerTeam == victimTeam) return;
+
+        EliminationTracker.get().recordDamage(attacker.getUUID(), victim.getUUID(), event.getAmount());
+    }
+
+    /** Process eliminations on death, award coins, notify game logic. */
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         if (GameManager.get().getPhase() != GamePhase.BATTLE) return;
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
 
-        // Award kill coins if killed by a player on the opposing team
-        if (event.getSource().getEntity() instanceof ServerPlayer killer) {
-            BattleTeam killerTeam = TeamManager.get().getTeamOf(killer.getUUID());
-            BattleTeam victimTeam = TeamManager.get().getTeamOf(victim.getUUID());
-            if (killerTeam != null && killerTeam != victimTeam) {
-                EconomyManager.get().onKill(killer.getUUID());
-                GameManager.get().logKill(killer.getName().getString(), victim.getName().getString());
+        // Process eliminations — anyone who dealt >= 1/3 damage gets credit
+        List<UUID> eliminators = EliminationTracker.get().processEliminations(victim.getUUID());
+        for (UUID elimUuid : eliminators) {
+            EconomyManager.get().onKill(elimUuid);
+            ServerPlayer elim = event.getSource().getServer() != null
+                    ? event.getSource().getServer().getPlayerList().getPlayer(elimUuid) : null;
+            if (elim != null) {
+                GameManager.get().logKill(elim.getName().getString(), victim.getName().getString());
             }
         }
 
